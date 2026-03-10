@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Technology Quiz System</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Segoe UI;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364, #1c92d2);
+            background-size: 400% 400%;
+            animation: gradientMove 12s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        h1 {
+            position: absolute;
+            top: 20px;
+            color: white;
+            letter-spacing: 2px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Glass Box */
+
+        .box {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 35px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 520px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        /* Timer Bar */
+
+        #timerBar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #timerProgress {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00ffcc, #00c6ff);
+            transition: width 1s linear;
+        }
+
+        #timerText {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #ffd740;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* Inputs */
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            outline: none;
+        }
+       input::placeholder{
+        color: white;
+       }
+        /* Buttons */
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #00c6ff, #0072ff);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px cyan;
+        }
+
+        #answers button {
+            background: rgba(255, 255, 255, 0.15);
+            margin: 8px 0;
+        }
+
+        .correct {
+            background: #00c853 !important;
+        }
+
+        .wrong {
+            background: #ff1744 !important;
+        }
+
+        .navButtons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .navButtons button {
+            flex: 1;
+        }
+
+        #scoreText {
+            margin-top: 15px;
+            font-size: 22px;
+            color: #00ffff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Quiz Application</h1>
+
+    <!-- Register -->
+
+    <div id="registerBox" class="box">
+
+        <input type="text" id="name" placeholder="Enter your Name">
+        <input type="text" id="lastname" placeholder="Enter your Last Name">
+        <input type="email" id="email" placeholder="Enter your Email">
+
+        <button onclick="register()">Start Quiz</button>
+
+    </div>
+
+    <!-- Quiz -->
+
+    <div id="quizBox" class="box hidden">
+
+        <div id="timerBar">
+            <div id="timerProgress"></div>
+        </div>
+
+        <div id="timerText"></div>
+
+        <p id="qNumber"></p>
+
+        <h2 id="question"></h2>
+
+        <div id="answers"></div>
+
+        <div class="navButtons">
+            <button id="nextBtn" onclick="nextQuestion()">Next</button>
+            <button id="resetBtn" onclick="resetQuiz()" class="hidden">Reset Quiz</button>
+        </div>
+
+        <div id="scoreText"></div>
+
+        <button id="pdfBtn" class="hidden" onclick="downloadPDF()">Download Result PDF</button>
+
+    </div>
+
+    <script>
+
+        const { jsPDF } = window.jspdf;
+
+        const questions = [
+
+            { question: 'Which language is used for Web?', answers: ["Python", "Java", "Javascript", "C++"], correct: 2 },
+
+            { question: 'HTML stands for?', answers: ['Hyper Text Markup Language', 'Home Tool Markup Language', 'Hyperlinks Text', 'None'], correct: 0 },
+
+            { question: 'Which one is for Style?', answers: ['HTML', 'CSS', 'PHP', 'SQL'], correct: 1 },
+
+            { question: 'What does JS stand for?', answers: ['Java system', 'Javascript', 'Just script', 'Java source'], correct: 1 },
+
+            { question: 'Which symbol is used for comments in Javascript?', answers: ['//', '##', '**', '%%'], correct: 0 },
+
+            { question: 'Which keyword is used to declare a variable?', answers: ['var', 'int', 'string', 'number'], correct: 0 },
+
+            { question: 'Which method prints something in console?', answers: ['print()', 'console.log()', 'document.write()', 'echo()'], correct: 1 },
+
+            { question: 'What will this output? let x=5+3;', answers: ['52', '8', '15', '35'], correct: 1 },
+
+            { question: 'Which HTML tag is used for Javascript?', answers: ['<javascript>', '<script>', '<js>', '<code>'], correct: 1 },
+
+            { question: 'Which operator is comparison?', answers: ['=', '==', '+=', '++'], correct: 1 }
+
+        ];
+
+        let currentQuestion = 0;
+        let userAnswer = [];
+        let score = 0;
+        let timer;
+        let timeLeft = 15;
+
+        function register() {
+
+            const name = document.getElementById("name").value;
+            const lastname = document.getElementById("lastname").value;
+            const email = document.getElementById("email").value;
+
+            if (!name || !lastname || !email) {
+
+                alert("Please fill all fields");
+                return;
+
+            }
+
+            localStorage.setItem("quizUser", JSON.stringify({ name, lastname, email }));
+
+            document.getElementById("registerBox").classList.add("hidden");
+            document.getElementById("quizBox").classList.remove("hidden");
+
+            loadQuestion();
+
+        }
+
+        function loadQuestion() {
+
+            clearInterval(timer);
+
+            timeLeft = 15;
+
+            document.getElementById("timerText").innerText = "Time Left: " + timeLeft + "s";
+
+            document.getElementById("timerProgress").style.width = "100%";
+            document.getElementById("timerProgress").style.background = "linear-gradient(90deg,#00ffcc,#00c6ff)";
+
+            timer = setInterval(() => {
+
+                timeLeft--;
+
+                document.getElementById("timerText").innerText = "Time Left: " + timeLeft + "s";
+
+                let percent = (timeLeft / 15) * 100;
+
+                document.getElementById("timerProgress").style.width = percent + "%";
+
+                if (timeLeft <= 5) {
+
+                    document.getElementById("timerProgress").style.background = "red";
+
+                }
+
+                if (timeLeft === 0) {
+
+                    clearInterval(timer);
+
+                    disableButtons();
+
+                }
+
+            }, 1000);
+
+            const q = questions[currentQuestion];
+
+            document.getElementById("qNumber").innerText = `Question ${currentQuestion + 1} of ${questions.length}`;
+
+            document.getElementById("question").innerText = q.question;
+
+            const answers = document.getElementById("answers");
+
+            answers.innerHTML = "";
+
+            q.answers.forEach((ans, index) => {
+
+                const btn = document.createElement("button");
+
+                btn.innerText = ans;
+
+                btn.onclick = () => selectAnswer(index, btn);
+
+                answers.appendChild(btn);
+
+            });
+
+            document.getElementById("nextBtn").innerText = currentQuestion === questions.length - 1 ? "Finish" : "Next";
+
+            document.getElementById("nextBtn").disabled = true;
+
+        }
+
+        function selectAnswer(index, btn) {
+
+            clearInterval(timer);
+
+            const q = questions[currentQuestion];
+
+            const buttons = document.querySelectorAll("#answers button");
+
+            buttons.forEach(b => b.disabled = true);
+
+            document.getElementById("nextBtn").disabled = false;
+
+            if (index === q.correct) {
+
+                btn.classList.add("correct");
+                score++;
+
+            } else {
+
+                btn.classList.add("wrong");
+                buttons[q.correct].classList.add("correct");
+            }
+            userAnswer[currentQuestion] = index;
+        }
+        function disableButtons() {
+
+            const buttons = document.querySelectorAll("#answers button");
+
+            buttons.forEach(b => b.disabled = true);
+
+            document.getElementById("nextBtn").disabled = false;
+
+        }
+
+        function nextQuestion() {
+
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById("answers").innerHTML = "";
+            document.getElementById("question").innerHTML = "";
+            document.getElementById("qNumber").innerHTML = "";
+            document.getElementById("timerText").innerHTML = "";
+            document.getElementById("timerBar").style.display = "none";
+
+            const user = JSON.parse(localStorage.getItem("quizUser"));
+
+            document.getElementById("scoreText").innerText =
+                `${user.name} ${user.lastname}, your mark is ${score}/${questions.length}`;
+
+            document.getElementById("pdfBtn").classList.remove("hidden");
+
+            document.getElementById("nextBtn").style.display = "none";
+            document.getElementById("resetBtn").classList.remove("hidden");
+
+        }
+
+        function resetQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            userAnswer = [];
+            document.getElementById("scoreText").innerText = "";
+            document.getElementById("pdfBtn").classList.add("hidden");
+            document.getElementById("resetBtn").classList.add("hidden");
+            document.getElementById("nextBtn").style.display = "inline-block";
+            document.getElementById("timerBar").style.display = "block";
+            document.getElementById("quizBox").classList.add("hidden");
+            document.getElementById("registerBox").classList.remove("hidden");
+        }
+
+        function downloadPDF() {
+
+            const user = JSON.parse(localStorage.getItem("quizUser"));
+
+            const doc = new jsPDF();
+
+            doc.text("Quiz Result", 20, 30);
+            doc.text("Name: " + user.name + " " + user.lastname, 20, 50);
+            doc.text("Email: " + user.email, 20, 65);
+            doc.text("Score: " + score + "/" + questions.length, 20, 80);
+
+            doc.save("Quiz_Result.pdf");
+
+        }
+
+    </script>
+</body>
+
+</html>
